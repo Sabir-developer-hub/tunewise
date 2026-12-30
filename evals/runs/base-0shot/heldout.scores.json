@@ -1,0 +1,67 @@
+{
+  "run": "evals/runs/base-0shot/heldout.jsonl",
+  "overall": {
+    "docs": 100,
+    "valid_json": 0.24,
+    "field_accuracy": 0.08423326133909287,
+    "exact_docs": 0.0,
+    "correct": 78,
+    "wrong": 61,
+    "missed": 782,
+    "invented": 5
+  },
+  "groups": {
+    "layout:4": {
+      "docs": 100,
+      "valid_json": 0.24,
+      "field_accuracy": 0.08423326133909287,
+      "exact_docs": 0.0,
+      "correct": 78,
+      "wrong": 61,
+      "missed": 782,
+      "invented": 5
+    },
+    "type:invoice": {
+      "docs": 25,
+      "valid_json": 0.0,
+      "field_accuracy": 0.025821596244131457,
+      "exact_docs": 0.0,
+      "correct": 11,
+      "wrong": 0,
+      "missed": 415,
+      "invented": 0
+    },
+    "type:purchase_order": {
+      "docs": 25,
+      "valid_json": 0.52,
+      "field_accuracy": 0.17714285714285713,
+      "exact_docs": 0.0,
+      "correct": 31,
+      "wrong": 44,
+      "missed": 97,
+      "invented": 3
+    },
+    "type:receipt": {
+      "docs": 25,
+      "valid_json": 0.44,
+      "field_accuracy": 0.24,
+      "exact_docs": 0.0,
+      "correct": 36,
+      "wrong": 17,
+      "missed": 95,
+      "invented": 2
+    },
+    "type:shipping_notice": {
+      "docs": 25,
+      "valid_json": 0.0,
+      "field_accuracy": 0.0,
+      "exact_docs": 0.0,
+      "correct": 0,
+      "wrong": 0,
+      "missed": 175,
+      "invented": 0
+    }
+  },
+  "seconds_per_doc": 11.38306,
+  "gen_tokens_per_doc": 272.56
+}

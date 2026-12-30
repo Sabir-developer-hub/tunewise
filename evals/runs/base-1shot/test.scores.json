@@ -1,0 +1,97 @@
+{
+  "run": "evals/runs/base-1shot/test.jsonl",
+  "overall": {
+    "docs": 100,
+    "valid_json": 0.67,
+    "field_accuracy": 0.26868905742145177,
+    "exact_docs": 0.04,
+    "correct": 248,
+    "wrong": 214,
+    "missed": 435,
+    "invented": 26
+  },
+  "groups": {
+    "layout:0": {
+      "docs": 28,
+      "valid_json": 0.6785714285714286,
+      "field_accuracy": 0.4126984126984127,
+      "exact_docs": 0.14285714285714285,
+      "correct": 104,
+      "wrong": 31,
+      "missed": 111,
+      "invented": 6
+    },
+    "layout:1": {
+      "docs": 24,
+      "valid_json": 0.7916666666666666,
+      "field_accuracy": 0.2863849765258216,
+      "exact_docs": 0.0,
+      "correct": 61,
+      "wrong": 80,
+      "missed": 63,
+      "invented": 9
+    },
+    "layout:2": {
+      "docs": 24,
+      "valid_json": 0.5833333333333334,
+      "field_accuracy": 0.17410714285714285,
+      "exact_docs": 0.0,
+      "correct": 39,
+      "wrong": 49,
+      "missed": 129,
+      "invented": 7
+    },
+    "layout:3": {
+      "docs": 24,
+      "valid_json": 0.625,
+      "field_accuracy": 0.18803418803418803,
+      "exact_docs": 0.0,
+      "correct": 44,
+      "wrong": 54,
+      "missed": 132,
+      "invented": 4
+    },
+    "type:invoice": {
+      "docs": 25,
+      "valid_json": 0.28,
+      "field_accuracy": 0.14657210401891252,
+      "exact_docs": 0.0,
+      "correct": 62,
+      "wrong": 29,
+      "missed": 323,
+      "invented": 9
+    },
+    "type:purchase_order": {
+      "docs": 25,
+      "valid_json": 0.72,
+      "field_accuracy": 0.3314285714285714,
+      "exact_docs": 0.0,
+      "correct": 58,
+      "wrong": 54,
+      "missed": 60,
+      "invented": 3
+    },
+    "type:receipt": {
+      "docs": 25,
+      "valid_json": 0.88,
+      "field_accuracy": 0.4,
+      "exact_docs": 0.0,
+      "correct": 60,
+      "wrong": 59,
+      "missed": 17,
+      "invented": 14
+    },
+    "type:shipping_notice": {
+      "docs": 25,
+      "valid_json": 0.8,
+      "field_accuracy": 0.38857142857142857,
+      "exact_docs": 0.16,
+      "correct": 68,
+      "wrong": 72,
+      "missed": 35,
+      "invented": 0
+    }
+  },
+  "seconds_per_doc": 15.80752,
+  "gen_tokens_per_doc": 132.79
+}
