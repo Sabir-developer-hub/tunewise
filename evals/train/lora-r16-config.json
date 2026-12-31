@@ -1,0 +1,31 @@
+{
+  "out": "checkpoints/lora-r16",
+  "model": "HuggingFaceTB/SmolLM2-135M-Instruct",
+  "method": "lora",
+  "n_train": 800,
+  "n_val": 40,
+  "epochs": 1.0,
+  "batch_size": 8,
+  "micro_batch": 4,
+  "lr": 0.0003,
+  "warmup": 0.05,
+  "weight_decay": 0.0,
+  "grad_clip": 1.0,
+  "rank": 16,
+  "alpha": 32.0,
+  "dropout": 0.05,
+  "targets": [
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj",
+    "gate_proj",
+    "up_proj",
+    "down_proj"
+  ],
+  "eval_every": 10,
+  "save_every": 10,
+  "seed": 0,
+  "threads": 0,
+  "extra": {}
+}

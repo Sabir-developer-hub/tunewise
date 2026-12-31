@@ -5,6 +5,10 @@
   tunewise predict --model M --split test --n 200 --out RUN.jsonl [--shots 1]
   tunewise score   RUN.jsonl [RUN2.jsonl ...]             accuracy per run, type and layout
   tunewise train   --out checkpoints/NAME [--method lora|full --rank 16 --epochs 2 ...]
+  tunewise export  checkpoints/NAME/best.pt models/NAME   merge the adapter, save a model directory
+
+--model for predict: a Hugging Face name or directory, a checkpoint (.pt),
+gemini:MODEL (needs GEMINI_API_KEY) or tokenwise:URL (a running `tokenwise serve`).
 
 A checkpoint (checkpoints/NAME/best.pt) can be passed to predict as --model.
 """
@@ -60,11 +64,16 @@ def cmd_predict(a) -> None:
         done = {r["id"]: r for r in _read_jsonl(a.out)}
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     todo = [d for d in docs if d["id"] not in done]
-    if a.model.startswith("gemini:"):
+    if a.model.startswith(("gemini:", "tokenwise:")):
         from . import api
+        kind, target = a.model.split(":", 1)
         with open(a.out, "a", encoding="utf-8", newline="\n") as f:
             for i, d in enumerate(todo):
-                r = api.gemini_generate(a.model.split(":", 1)[1], prompts.messages(d, _shots(d["type"], a.shots)))
+                msgs = prompts.messages(d, _shots(d["type"], a.shots))
+                if kind == "gemini":
+                    r = api.gemini_generate(target, msgs)
+                else:  # tokenwise:http://127.0.0.1:8090/v1
+                    r = api.openai_generate(target, "local", msgs, a.max_new_tokens)
                 row = {"id": d["id"], "split": a.split, "model": a.model, "shots": a.shots, **r}
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
                 f.flush()
@@ -128,6 +137,18 @@ def cmd_score(a) -> None:
                 f.write("\n")
 
 
+def cmd_export(a) -> None:
+    """Merges a checkpoint into its base model and saves an ordinary model directory."""
+    from transformers import AutoTokenizer
+
+    from .train import load_adapter
+    lm = load_adapter(a.checkpoint)
+    tok = AutoTokenizer.from_pretrained(lm.name_or_path, local_files_only=True)
+    lm.save_pretrained(a.out, safe_serialization=True)
+    tok.save_pretrained(a.out)
+    print(f"saved merged model to {a.out}")
+
+
 def cmd_train(a) -> None:
     from .train import Config, train
 
@@ -179,9 +200,12 @@ def main(argv: list[str] | None = None) -> None:
     t.add_argument("--eval-every", type=int, default=50)
     t.add_argument("--seed", type=int, default=0)
     t.add_argument("--threads", type=int, default=0)
+    ex = sub.add_parser("export")
+    ex.add_argument("checkpoint")
+    ex.add_argument("out")
     a = p.parse_args(argv)
     {"data": cmd_data, "show": cmd_show, "predict": cmd_predict, "score": cmd_score,
-     "train": cmd_train}[a.cmd](a)
+     "train": cmd_train, "export": cmd_export}[a.cmd](a)
 
 
 if __name__ == "__main__":
