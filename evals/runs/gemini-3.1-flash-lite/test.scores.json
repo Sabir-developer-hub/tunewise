@@ -1,0 +1,98 @@
+{
+  "run": "evals/runs/gemini-3.1-flash-lite/test.jsonl",
+  "overall": {
+    "docs": 100,
+    "valid_json": 1.0,
+    "field_accuracy": 0.9923664122137404,
+    "exact_docs": 0.93,
+    "correct": 910,
+    "wrong": 3,
+    "missed": 3,
+    "invented": 1
+  },
+  "groups": {
+    "layout:0": {
+      "docs": 28,
+      "valid_json": 1.0,
+      "field_accuracy": 0.9880478087649402,
+      "exact_docs": 0.8928571428571429,
+      "correct": 248,
+      "wrong": 1,
+      "missed": 2,
+      "invented": 0
+    },
+    "layout:1": {
+      "docs": 24,
+      "valid_json": 1.0,
+      "field_accuracy": 0.9857142857142858,
+      "exact_docs": 0.875,
+      "correct": 207,
+      "wrong": 2,
+      "missed": 1,
+      "invented": 0
+    },
+    "layout:2": {
+      "docs": 24,
+      "valid_json": 1.0,
+      "field_accuracy": 0.9954954954954955,
+      "exact_docs": 0.9583333333333334,
+      "correct": 221,
+      "wrong": 0,
+      "missed": 0,
+      "invented": 1
+    },
+    "layout:3": {
+      "docs": 24,
+      "valid_json": 1.0,
+      "field_accuracy": 1.0,
+      "exact_docs": 1.0,
+      "correct": 234,
+      "wrong": 0,
+      "missed": 0,
+      "invented": 0
+    },
+    "type:invoice": {
+      "docs": 25,
+      "valid_json": 1.0,
+      "field_accuracy": 0.9976019184652278,
+      "exact_docs": 0.96,
+      "correct": 416,
+      "wrong": 0,
+      "missed": 0,
+      "invented": 1
+    },
+    "type:purchase_order": {
+      "docs": 25,
+      "valid_json": 1.0,
+      "field_accuracy": 0.9657142857142857,
+      "exact_docs": 0.76,
+      "correct": 169,
+      "wrong": 3,
+      "missed": 3,
+      "invented": 0
+    },
+    "type:receipt": {
+      "docs": 25,
+      "valid_json": 1.0,
+      "field_accuracy": 1.0,
+      "exact_docs": 1.0,
+      "correct": 150,
+      "wrong": 0,
+      "missed": 0,
+      "invented": 0
+    },
+    "type:shipping_notice": {
+      "docs": 25,
+      "valid_json": 1.0,
+      "field_accuracy": 1.0,
+      "exact_docs": 1.0,
+      "correct": 175,
+      "wrong": 0,
+      "missed": 0,
+      "invented": 0
+    }
+  },
+  "seconds_per_doc": 3.22195,
+  "gen_tokens_per_doc": 123.07,
+  "cost_per_doc_usd": 0.0002310875
+}

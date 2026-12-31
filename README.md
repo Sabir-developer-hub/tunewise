@@ -4,7 +4,7 @@
 
 Fine-tuning a 135M-parameter language model to turn business documents into JSON, on a laptop CPU, with my own LoRA and training loop (no `peft`, no `trl`, no trainer class). The model is [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct), the same one my C++ inference engine [tokenwise](https://github.com/Sabir-developer-hub/tokenwise) runs.
 
-**Status:** milestone 2 of 6 (own LoRA and training loop, first fine-tune). See the [roadmap](#roadmap).
+**Status:** milestone 3 of 6 (fine-tuned model evaluated against the base model and Gemini). See the [roadmap](#roadmap).
 
 ## The task
 
@@ -101,6 +101,59 @@ No `peft`, no `trl`, no trainer class. Two files, both short enough to read in o
 
 Validation loss on the answer tokens fell from 0.349 at step 0 to 0.030 at step 100, most of it in the first 30 steps. The run is small on purpose: the CPU was shared with another process that took most of its cores that night, so one epoch over 800 documents was what fit. The learning curve in the ablations shows how much the later steps were worth.
 
+## Results: base vs fine-tuned vs Gemini
+
+100 test documents (layouts 0-3) and 100 documents in the held-out prose layout, greedy decoding. The fine-tuned model gets the plain 0-shot prompt; it is served by [tokenwise](https://github.com/Sabir-developer-hub/tokenwise) (see below). Gemini is `gemini-3.1-flash-lite` with the same 0-shot prompt at temperature 0.
+
+| model | split | fields correct | documents fully correct | valid JSON | cost per 1,000 docs |
+|---|---|---|---|---|---|
+| base, 0-shot | test | 7.4% | 0% | 33% | local |
+| base, 1-shot | test | 26.9% | 4% | 67% | local |
+| **fine-tuned, 0-shot** | test | **87.1%** | **56%** | 97% | local |
+| Gemini 3.1 Flash-Lite | test | 99.2% | 93% | 100% | $0.23 |
+| base, 0-shot | held-out layout | 8.4% | 0% | 24% | local |
+| **fine-tuned, 0-shot** | held-out layout | **85.1%** | **51%** | 99% | local |
+| Gemini 3.1 Flash-Lite | held-out layout | 98.9% | 90% | 100% | $0.23 |
+
+Full breakdowns per type, layout and field: [`evals/compare-test.md`](evals/compare-test.md), [`evals/compare-heldout.md`](evals/compare-heldout.md) (made by `scripts/compare.py`, which scores every run on the same documents).
+
+What the numbers say:
+
+- **100 steps of LoRA took the 135M model from 7% to 87% of fields**, and from 33% to 97% valid JSON, with no example in the prompt. It now uses the right keys, normalizes dates and amounts, and writes `null` for absent fields (8 invented values in 924 fields).
+- **It learned the task, not the templates.** On the prose layout it never saw in training it scores 85.1%, two points below the trained layouts. Shipping notices are near perfect there (99.4%).
+- **Where it still fails:**
+  - **Invoices** score 80% on test and 75% on held-out. Line items are the weakest part: each item needs three values in the right order, and two invoices looped until the 320-token limit, which is also where 2 of the 3 invalid JSON outputs come from.
+  - **Receipt times (52%)** are the most telling error: **all 11 PM times are wrong, while 13 of 14 AM or 24-hour times are right.** The model copies the minutes and guesses the hour (`8:05 PM` comes out as `08:05`, `2:40 PM` as `20:40`). Adding 12 to the hour is arithmetic, which a 135M model does not learn from 200 receipts in one epoch.
+  - **Layout 3**, a two-column page flattened by PDF-to-text, is the hardest of the trained layouts (76.7%), because labels and values sit far apart.
+- **Gemini is still clearly better**, at about $0.0002 per document. The fine-tune's case is cost, privacy and latency. It runs on a laptop, sends nothing out, and needs no API key. That matters when the documents are private, and Gemini's free tier may use prompts for training.
+
+**Two label defects the evaluation found.** Gemini's "errors" on purchase orders led me to two problems in my own generator, not in Gemini:
+
+- **No currency in the document.** In 15% of cases `fmt_amount` prints a bare number. When that amount is the only place the currency could appear, the label still names a currency the document doesn't show: 3 of 50 test documents with a currency field, and 2 of 50 held-out.
+- **`Rs` is ambiguous.** It is the only marker for PKR, so a model that answers `INR` is not unreasonable. A third judgement call: the email layout writes `From: Blue Labs purchasing`, and the label says `Blue Labs`.
+
+Together these cost Gemini 6 of its 7 test "errors" and change every score by under 0.4 points. I left the generator as it is so these results stay reproducible, and I'll fix it before the next data version.
+
+## Serving the fine-tune with tokenwise
+
+The adapter is merged into the weights (`tunewise export`), and the merged model is written in tokenwise's format by tokenwise's own exporter. tokenwise then serves it behind an OpenAI-style API, and the evaluation talks to that server (`scripts/eval_tokenwise.py`):
+
+```
+tunewise export checkpoints/lora-r16/best.pt models/lora-r16
+python ../tokenwise/python/export_hf.py export models/lora-r16 models/lora-r16.tw
+python scripts/check_tokenwise.py models/lora-r16 models/lora-r16.tw --tokenwise ../tokenwise/build/tokenwise.exe
+python scripts/eval_tokenwise.py models/lora-r16.tw evals/runs/lora-r16 --tokenwise ../tokenwise/build/tokenwise.exe
+```
+
+**Check before trusting it.** `check_tokenwise.py` runs four test documents (prompt plus reference answer, 1,130 positions) through the merged model in PyTorch and through tokenwise. The largest logit difference is 1.3e-4, and the top token agrees at 1,130 of 1,130 positions ([`evals/tokenwise-logits-check.txt`](evals/tokenwise-logits-check.txt)).
+
+**That check found two bugs in tokenwise's exporter**, both fixed there:
+
+- **RoPE base.** The Hub's `config.json` for SmolLM2 has `rope_theta` at the top level, so the base model exported correctly. A model saved by transformers 5 keeps it inside `rope_parameters` instead. The exporter didn't find it there and fell back to 10,000 instead of 100,000. The fine-tune's logits were off by up to 14, with 981 of 1,130 top tokens agreeing.
+- **Chat template.** transformers 5 saves the chat template as a separate `chat_template.jinja` file, so the exported model had no chat format, and the server answered 400.
+
+On this CPU, tokenwise generated about 15 seconds per document under the same contention that slowed training, versus about 25 seconds or more for PyTorch `generate()`.
+
 ## Build and run
 
 ```
@@ -124,7 +177,7 @@ The model is loaded from the local Hugging Face cache (`local_files_only`). Down
 
 - [x] **M1 data and baseline:** document generator, field scorer, base-model baseline
 - [x] **M2 LoRA and training loop:** own LoRA layers, loss on answer tokens only, gradient accumulation, schedule, exact resume
-- [ ] **M3 evals:** base vs fine-tuned vs Gemini, per field, type and layout, held-out layouts, latency and cost
+- [x] **M3 evals:** base vs fine-tuned vs Gemini, per field, type and layout, held-out layouts, latency and cost
 - [ ] **M4 into tokenwise:** merge the adapter, export to tokenwise, check logits, quantize, serve through routewise
 - [ ] **M5 ablations:** LoRA rank, data size, epochs, LoRA vs full fine-tuning
 - [ ] **M6 write-up**

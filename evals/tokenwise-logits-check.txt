@@ -1,0 +1,5 @@
+invoice-0-200000: 380 positions, max |logit difference| 1.32e-04, top token agrees 380/380
+receipt-0-200001: 245 positions, max |logit difference| 1.32e-04, top token agrees 245/245
+purchase_order-0-200002: 247 positions, max |logit difference| 1.32e-04, top token agrees 247/247
+shipping_notice-0-200003: 258 positions, max |logit difference| 1.32e-04, top token agrees 258/258
+overall: max |logit difference| 1.32e-04, top token agrees 1130/1130
